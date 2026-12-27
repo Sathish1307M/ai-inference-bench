@@ -1,0 +1,3 @@
+gpu,model,dtype,batch,prompt_tokens,weights_gib,start_gib,guess_raw_gib,peak_used_gib,peak_reserved_gib,status,note
+NVIDIA L4,Qwen/Qwen3-4B,torch.float16,1,256,7.55,7.55,7.53,7.61,7.63,OK,
+NVIDIA L4,Qwen/Qwen3-4B,torch.float16,32,2048,7.55,7.55,16.49,17.87,20.63,OOM,"CUDA out of memory. Tried to allocate 1.19 GiB. GPU 0 has a total capacity of 22.03 GiB of which 1.17 GiB is free. Including non-PyTorch memory, this process has 20.86 GiB memory in use. Of the allocated memory 16.93 GiB is allocated by PyTorch, and 3.70 GiB is reserved by PyTorch but unallocated. I"
