@@ -1,0 +1,4 @@
+engine,model,batch,prompt_tokens,output_tokens,avg_latency_s,per_user_tok_s,total_tok_s
+vLLM,Qwen3-1.7B,1,256,128,1.885,67.9,67.9
+vLLM,Qwen3-4B,1,256,128,4.257,30.1,30.1
+vLLM,Qwen3-4B,32,2048,128,20.702,6.2,197.9
