@@ -1,5 +1,0 @@
-gpu,model,batch,prompt_tokens,weights_gib,guess_raw_gib,peak_used_gib,peak_reserved_gib,status,note
-NVIDIA L4,Qwen/Qwen3-1.7B,1,256,3.21,3.23,3.25,3.27,OK,
-NVIDIA L4,Qwen/Qwen3-1.7B,32,2048,3.21,10.2,13.49,14.78,OK,
-NVIDIA L4,Qwen/Qwen3-4B,1,256,14.59,7.53,14.65,14.69,OK,
-NVIDIA L4,Qwen/Qwen3-4B,32,2048,14.59,16.49,18.89,21.43,OOM,CUDA out of memory. Tried to allocate 1.19 GiB. GPU 0 has a total capacity of 22.03 GiB of which 383.12 MiB is free. Inc
