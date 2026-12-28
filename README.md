@@ -42,6 +42,16 @@ Out of 14 guesses, 9 landed cleanly in range or outcome, 2 landed just past the 
 - **Heat and power caps show up in timing.** The T4 dropped clock speed from 1485 to 1110 MHz (-25.3%) at 82 C. The L4 stayed near its 72 W limit and dipped from 1950 to 1860 MHz (-4.6%), creeping prompt wait time up slightly while single-user decode stayed flat.
 - **Read the kernel log, not just the model name.** On `Qwen3-4B-FP8`, I expected native 8-bit math to pull well ahead at 32 users. It barely moved (+1.3% over FP16). The vLLM log showed `MarlinFp8LinearKernel` ran activations unquantized, so heavy prompt math still ran in 16-bit while the 32-user KV cache stayed in 16-bit too. Meanwhile, 4-bit AWQ won both 1-user speed (80.6 tok/s) and 32-user throughput (232.4 tok/s).
 
+## Charts
+
+Generated from the measured L4 numbers using [charts/make_charts.py](charts/make_charts.py).
+
+![L4 memory hand math vs real GPU](charts/l4_memory_handmath_vs_gpu.png)
+
+![L4 single-user speed progression](charts/l4_speed_progression.png)
+
+![L4 32-user throughput and VRAM breakdown](charts/l4_batch32_quantization.png)
+
 ## Tests in order
 
 ### 1. T4 baseline in PyTorch (December 24, 2026)
