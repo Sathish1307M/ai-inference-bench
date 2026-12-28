@@ -1,0 +1,5 @@
+engine,model,precision,batch,prompt_tokens,output_tokens,avg_latency_s,per_user_tok_s,total_tok_s
+vLLM,Qwen3-4B-FP8,FP8 (8-bit),1,256,128,2.459,52.1,52.1
+vLLM,Qwen3-4B-FP8,FP8 (8-bit),32,2048,128,20.444,6.3,200.4
+vLLM,Qwen3-4B-AWQ,AWQ (4-bit),1,256,128,1.587,80.6,80.6
+vLLM,Qwen3-4B-AWQ,AWQ (4-bit),32,2048,128,17.624,7.3,232.4
