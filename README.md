@@ -72,7 +72,7 @@ One user, 128 new tokens, median of 5 runs.
 | Model | Prompt | TTFT (median) | Decode speed | Share of 300 GB/s limit |
 | :--- | :---: | :---: | :---: | :---: |
 | Qwen3-1.7B | 256 | 46.1 ms | 25.1 tok/s (39.9 ms/tok) | ~29% |
-| Qwen3-4B | 256 | 61.1 ms | 19.3 tok/s (51.8 ms/tok) | ~52% |
+| Qwen3-4B | 256 | 61.1 ms | 19.3 tok/s (51.7 ms/tok) | ~52% |
 | Qwen3-4B | 2048 | 400.3 ms | 19.3 tok/s (51.8 ms/tok) | ~54% |
 
 Making the prompt 8x longer raised TTFT by 6.55x (61.1 -> 400.3 ms) while decode speed stayed flat. Compared to the T4 (20.24 tok/s, 320 GB/s), the L4 (19.3 tok/s, 300 GB/s) ran ~4.6% slower on Qwen3-4B—close to its 6.25% narrower memory bandwidth spec.
@@ -84,7 +84,7 @@ Notebook: [s2_l4_speed_3tests.ipynb](s2_l4_speed_3tests.ipynb) | Estimates: [pre
 | Model | Users x prompt | PyTorch (L4) | vLLM 0.36.0 (L4) | Difference |
 | :--- | :---: | :---: | :---: | :--- |
 | Qwen3-1.7B | 1 x 256 | 25.1 tok/s (~5.11 s) | 67.9 tok/s (1.89 s avg) | 2.71x faster (233.6 GB/s, 77.9% of spec) |
-| Qwen3-4B | 1 x 256 | 19.3 tok/s (~6.64 s) | 30.1 tok/s (4.26 s avg) | 1.56x faster (241.9 GB/s, 80.6% of spec) |
+| Qwen3-4B | 1 x 256 | 19.3 tok/s (~6.6 s) | 30.1 tok/s (4.26 s avg) | 1.56x faster (241.9 GB/s, 80.6% of spec) |
 | Qwen3-4B | 32 x 2048 | Out of memory | 197.9 tok/s total, 6.2/user (20.70 s avg) | Survived cleanly |
 
 Why vLLM did better:
