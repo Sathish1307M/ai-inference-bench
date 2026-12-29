@@ -2,7 +2,7 @@
 
 Before I run a model on a GPU, I write down what memory and speed I expect from simple math and the spec sheet. Then I run the test on Google Colab, save the output, and figure out why the real number missed.
 
-I worked in automated automotive software testing and timing validation from December 2022 to October 2026. I built this repo to learn AI inference performance from real measurements instead of just reading blog posts.
+I worked for nearly four years in automated software testing and timing validation at an engineering company (December 2022 – October 2026). I built this repo to learn AI inference performance from real measurements instead of just reading blog posts.
 
 ## Three questions I started with
 
@@ -12,7 +12,7 @@ I worked in automated automotive software testing and timing validation from Dec
 
 ## All L4 estimates vs. real runs
 
-Every test below ran on a Google Colab NVIDIA L4 (22.03 GiB usable VRAM, 300 GB/s bandwidth, 72 W power limit). Memory math is just weights plus KV cache. I committed the guess files in `predictions/` before each run.
+Every test below ran on a Google Colab NVIDIA L4 (`300 GB/s` bandwidth, `72 W` power limit). L4 VRAM breakdown: `24.00 GiB` raw GDDR6 -> `22.49 GiB` (`23,034 MiB`) after ECC in `nvidia-smi` -> **`22.03 GiB`** (`22,563 MiB`) usable after the `-471 MiB` PyTorch CUDA context. Memory math is just weights plus KV cache. I committed the guess files in `predictions/` before each run.
 
 | Test | My guess before running | Real measurement | How it went |
 | :--- | :--- | :--- | :--- |
@@ -40,7 +40,7 @@ Out of 14 guesses, 9 landed cleanly in range or outcome, 2 landed just past the 
 - **Plain PyTorch wastes GPU bandwidth on small models.** Qwen3-1.7B only hit about 29% of the L4's 300 GB/s spec because the GPU kept waiting on Python to launch small steps. Switching to vLLM CUDA graphs jumped that to 77.9% (25.1 to 67.9 tok/s).
 - **Serving engines fix OOM too.** With chunked prefill (`max_num_batched_tokens=8192`) and paged KV blocks, vLLM ran the exact 32-user Qwen3-4B case that crashed plain PyTorch.
 - **Heat and power caps show up in timing.** The T4 dropped clock speed from 1485 to 1110 MHz (-25.3%) at 82 C. The L4 stayed near its 72 W limit and dipped from 1950 to 1860 MHz (-4.6%), creeping prompt wait time up slightly while single-user decode stayed flat.
-- **Read the kernel log, not just the model name.** On `Qwen3-4B-FP8`, I expected native 8-bit math to pull well ahead at 32 users. It barely moved (+1.3% over FP16). The vLLM log showed `MarlinFp8LinearKernel` ran activations unquantized, so heavy prompt math still ran in 16-bit while the 32-user KV cache stayed in 16-bit too. Meanwhile, 4-bit AWQ won both 1-user speed (80.6 tok/s) and 32-user throughput (232.4 tok/s).
+- **Read the kernel log, not just the model name.** On `Qwen3-4B-FP8`, I expected native 8-bit math to pull well ahead at 32 users. It barely moved (+1.3% over FP16). The vLLM log showed `MarlinFp8LinearKernel` (`W8A16`) ran activations unquantized, so heavy prompt math still ran in 16-bit while the 32-user KV cache stayed in 16-bit too. Meanwhile, 4-bit AWQ won both 1-user speed (80.6 tok/s) and 32-user throughput (232.4 tok/s).
 
 ## Charts
 
@@ -69,7 +69,7 @@ Notebook: [day1_t4_s1_runner.ipynb](day1_t4_s1_runner.ipynb) | Logs: [results/s1
 
 ### 2. L4 memory in PyTorch (December 27, 2026)
 
-Float16, 22.03 GiB usable VRAM.
+Float16, `22.03 GiB` usable VRAM (`24.00 GiB` raw GDDR6 -> `22.49 GiB` / `23,034 MiB` after ECC -> `22.03 GiB` / `22,563 MiB` after `-471 MiB` CUDA context). `Qwen3-4B` uses explicit `head_dim=128` (`36` layers, `8` KV heads -> `144.0 KiB/tok` FP16 KV cache); `Qwen3-1.7B` uses `112.0 KiB/tok`.
 
 | Model | Users x prompt | Weights + KV guess | Peak used | PyTorch reserved | Result |
 | :--- | :---: | :---: | :---: | :---: | :--- |
@@ -122,7 +122,7 @@ Same Qwen3-4B model family and vLLM settings (`max_model_len=4096`, `gpu_memory_
 
 For 1 user, weight size ran the show: FP8 dropped weights by ~44% and sped up decode 1.73x; 4-bit AWQ dropped weights by ~67% and hit 80.6 tok/s (4.18x faster than Phase 2 plain PyTorch on the same L4). Neither hit a full 2x or 4x jump because `embed_tokens` and `lm_head` stay in 16-bit (~0.78 GB) in both checkpoints.
 
-At 32 users, I got surprised. The L4 supports FP8 natively, so I expected FP8 to pull well ahead of FP16. Instead it gained 1.3% (200.4 vs. 197.9 tok/s). The startup log explained why: `MarlinFp8LinearKernel runs ... activations as unquantized`. Because this checkpoint uses block-128 FP8 scales, vLLM stored weights in 8-bit to save bandwidth and ran the math unquantized in bfloat16. On heavy 32-user prefill — with the 32-user KV cache also staying in 16-bit (~9.3 GiB read per decode step) — that left FP8 close to FP16. 4-bit AWQ (`MarlinLinearKernel`) moved even fewer bytes and finished 3.08 s faster than FP16.
+At 32 users, I got surprised. The L4 supports FP8 natively, so I expected FP8 to pull well ahead of FP16. Instead it gained 1.3% (200.4 vs. 197.9 tok/s). The startup log explained why: `MarlinFp8LinearKernel runs ... activations as unquantized`. Because this checkpoint uses block-128 FP8 scales, vLLM stored weights in 8-bit to save bandwidth (`W8A16`) and ran the math unquantized in bfloat16. On heavy 32-user prefill — with the 32-user KV cache also staying in 16-bit (~9.3 GiB read per decode step) — that left FP8 close to FP16. 4-bit AWQ (`MarlinLinearKernel`) moved even fewer bytes and finished 3.08 s faster than FP16.
 
 Shrinking weights also opened real room for chat memory: +3.23 GiB (+30.7% more token slots) with FP8 and +4.85 GiB (+46.0% more token slots) with 4-bit AWQ.
 
@@ -135,14 +135,16 @@ Open any notebook in Google Colab, pick the GPU named in the file (`T4` or `L4`)
 ## Limits
 
 - The T4 run averaged 300 iterations per model. The L4 speed tests used 5 timed runs for batch 1 and 2 timed runs for batch 32.
+- Comparing `1 x 256` against `32 x 2048` changed batch size and prompt length at the same time; separating those two effects requires a controlled `2x2` sweep (`Batch {1, 32} x Prompt {256, 2048}`).
 - All summary CSVs are in `results/`. The raw per-command `vllm_*.json` files stayed in Colab temporary storage, so the full printed logs live inside `s3_l4_vllm_3tests.ipynb` and `s4_l4_quant_4tests.ipynb`.
-- Phase 4 measured speed and memory only. I have not tested answer quality (perplexity or evals) across FP16, FP8, and 4-bit AWQ yet.
+- Phase 4 measured speed and memory only. I have not tested answer quality (accuracy or evals) across FP16, FP8, and 4-bit AWQ yet.
 - No server-level arrival-rate tests (Poisson/QPS) yet; `vllm bench latency` measures fixed batch completion time.
 
 ## Next
 
-Add clean charts from the CSVs in `results/l4/`, then test quantized KV cache (`kv_cache_dtype=fp8`) on the 32-user batch and a small quality check across FP16, FP8, and 4-bit AWQ.
+Building `serving_v2/` inside this repo: a Two-Layer GPU Roofline, Multilingual Serving Cost, Hybrid Routing, and CI-Gated Goodput Engine on `Qwen3-4B` (`FP16` vs. `4-bit AWQ`).
+Next runs add a controlled `2x2` batch/prompt sweep, steady and bursty online serving (`vllm bench serve`) across EN/HI/TA prompts, Prometheus/Grafana V1 metrics, and a joint accuracy-and-latency `pytest` CI gate.
 
 ## Note on tools
 
-I am still learning Python and PyTorch, so AI tools helped me draft parts of the runner scripts. I ran every GPU test myself, saved the outputs, and kept only explanations I can verify directly from the logs.
+I am still learning Python and PyTorch, so AI tools helped me draft parts of the runner scripts and chart code. I ran every GPU test myself, saved the outputs, and kept only explanations I can verify directly from the logs.
